@@ -1,12 +1,14 @@
 
-import java.net.URI;
-import java.net.URLEncoder;
+import java.util.Scanner;
+import java.util.ArrayList;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Scanner;
+import org.json.JSONObject;
+import org.json.JSONArray;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -41,7 +43,6 @@ public class Main {
 
         HttpClient client = HttpClient.newHttpClient();
 
-        // Use the first ingredient to search TheMealDB
         String searchIngredient = ingredients.get(0);
 
         String encodedIngredient = URLEncoder.encode(
@@ -61,12 +62,28 @@ public class Main {
                 HttpResponse.BodyHandlers.ofString()
         );
 
-        System.out.println("\nAPI Response:");
-        System.out.println(response.body());
+        // Parse the JSON response
+        JSONObject json = new JSONObject(response.body());
+        JSONArray meals = json.optJSONArray("meals");
+
+        if (meals == null || meals.length() == 0) {
+            System.out.println("\nNo recipes found!");
+        } else {
+            System.out.println("\nRecipes found:\n");
+
+            for (int i = 0; i < meals.length(); i++) {
+                JSONObject meal = meals.getJSONObject(i);
+
+                String recipeName = meal.getString("strMeal");
+
+                System.out.println((i + 1) + ". " + recipeName);
+            }
+        }
 
         scanner.close();
     }
 }
+
 
 
 
