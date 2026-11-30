@@ -68,22 +68,76 @@ public class Main {
 
         if (meals == null || meals.length() == 0) {
             System.out.println("\nNo recipes found!");
-        } else {
-            System.out.println("\nRecipes found:\n");
+            scanner.close();
+            return;
+        }
 
-            for (int i = 0; i < meals.length(); i++) {
-                JSONObject meal = meals.getJSONObject(i);
+        // Display matching recipes
+        System.out.println("\nRecipes found:\n");
 
-                String recipeName = meal.getString("strMeal");
+        ArrayList<String> recipeIds = new ArrayList<>();
 
-                System.out.println((i + 1) + ". " + recipeName);
+        for (int i = 0; i < meals.length(); i++) {
+            JSONObject meal = meals.getJSONObject(i);
+
+            String recipeName = meal.getString("strMeal");
+            String recipeId = meal.getString("idMeal");
+
+            recipeIds.add(recipeId);
+
+            System.out.println((i + 1) + ". " + recipeName);
+        }
+
+        // Ask the user to select a recipe
+        System.out.print("\nEnter the number of the recipe you'd like to view: ");
+        int choice = scanner.nextInt();
+
+        if (choice < 1 || choice > recipeIds.size()) {
+            System.out.println("Invalid recipe selection.");
+            scanner.close();
+            return;
+        }
+
+        // Retrieve the selected recipe's ID
+        String selectedId = recipeIds.get(choice - 1);
+
+        // Request full recipe details
+        String detailsUrl = "https://www.themealdb.com/api/json/v1/1/lookup.php?i="
+                + selectedId;
+
+        HttpRequest detailsRequest = HttpRequest.newBuilder()
+                .uri(URI.create(detailsUrl))
+                .GET()
+                .build();
+
+        HttpResponse<String> detailsResponse = client.send(
+                detailsRequest,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        JSONObject detailsJson = new JSONObject(detailsResponse.body());
+        JSONArray detailsMeals = detailsJson.getJSONArray("meals");
+        JSONObject recipe = detailsMeals.getJSONObject(0);
+
+        // Display recipe details
+        System.out.println("\n==================================");
+        System.out.println(recipe.getString("strMeal"));
+        System.out.println("==================================");
+
+        System.out.println("\nIngredients:");
+
+        for (int i = 1; i <= 20; i++) {
+            String ingredient = recipe.optString("strIngredient" + i).trim();
+            String measurement = recipe.optString("strMeasure" + i).trim();
+
+            if (!ingredient.isEmpty()) {
+                System.out.println("- " + measurement + " " + ingredient);
             }
         }
+
+        System.out.println("\nInstructions:");
+        System.out.println(recipe.getString("strInstructions"));
 
         scanner.close();
     }
 }
-
-
-
-
