@@ -71,6 +71,12 @@ public class Main {
         }
 
         // Parse the JSON response
+        if (response.statusCode() != 200) {
+            System.out.println("Recipe search failed. Please try again later.");
+            scanner.close();
+            return;
+        }
+
         JSONObject json = new JSONObject(response.body());
         JSONArray meals = json.optJSONArray("meals");
 
@@ -137,10 +143,24 @@ public class Main {
             return;
         }
 
+        if (detailsResponse.statusCode() != 200) {
+            System.out.println("Unable to retrieve recipe details. Please try again later.");
+            scanner.close();
+            return;
+        }
+
         JSONObject detailsJson = new JSONObject(detailsResponse.body());
-        JSONArray detailsMeals = detailsJson.getJSONArray("meals");
+        JSONArray detailsMeals = detailsJson.optJSONArray("meals");
+
+        if (detailsMeals == null || detailsMeals.length() == 0) {
+            System.out.println("Recipe details could not be found.");
+            scanner.close();
+            return;
+        }
+
         JSONObject recipe = detailsMeals.getJSONObject(0);
 
+        
         // Display recipe details
         System.out.println("\n==================================");
         System.out.println(recipe.getString("strMeal"));
