@@ -57,10 +57,18 @@ public class Main {
                 .GET()
                 .build();
 
-        HttpResponse<String> response = client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+        HttpResponse<String> response;
+
+        try {
+            response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+        } catch (Exception e) {
+            System.out.println("Unable to connect to the recipe service. Please try again later.");
+            scanner.close();
+            return;
+        }
 
         // Parse the JSON response
         JSONObject json = new JSONObject(response.body());
@@ -88,12 +96,18 @@ public class Main {
             System.out.println((i + 1) + ". " + recipeName);
         }
 
-        // Ask the user to select a recipe
         System.out.print("\nEnter the number of the recipe you'd like to view: ");
+
+        if (!scanner.hasNextInt()) {
+            System.out.println("Invalid input. Please enter a number.");
+            scanner.close();
+            return;
+        }
+
         int choice = scanner.nextInt();
 
         if (choice < 1 || choice > recipeIds.size()) {
-            System.out.println("Invalid recipe selection.");
+            System.out.println("Invalid recipe selection. Please choose a number from the list.");
             scanner.close();
             return;
         }
@@ -110,10 +124,18 @@ public class Main {
                 .GET()
                 .build();
 
-        HttpResponse<String> detailsResponse = client.send(
-                detailsRequest,
-                HttpResponse.BodyHandlers.ofString()
-        );
+        HttpResponse<String> detailsResponse;
+
+        try {
+            detailsResponse = client.send(
+                    detailsRequest,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+        } catch (Exception e) {
+            System.out.println("Unable to retrieve recipe details. Please try again later.");
+            scanner.close();
+            return;
+        }
 
         JSONObject detailsJson = new JSONObject(detailsResponse.body());
         JSONArray detailsMeals = detailsJson.getJSONArray("meals");
