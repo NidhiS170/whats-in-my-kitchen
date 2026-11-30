@@ -9,6 +9,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -16,7 +19,28 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         ArrayList<String> ingredients = new ArrayList<>();
 
-        System.out.println("Welcome to What's in My Kitchen!");
+        System.out.println("\nWelcome to What's in My Kitchen!");
+        System.out.println("1. Search for recipes");
+        System.out.println("2. View favorite recipes");
+        System.out.print("Choose an option: ");
+
+        String menuChoice = scanner.nextLine();
+
+        if (menuChoice.equals("2")) {
+            try {
+                displayFavorites();
+            } catch (IOException e) {
+                System.out.println("Unable to load favorite recipes.");
+            }
+
+            scanner.close();
+            return;
+        } else if (!menuChoice.equals("1")) {
+            System.out.println("Invalid menu option.");
+            scanner.close();
+            return;
+        }
+
         System.out.println("Enter the ingredients you have.");
         System.out.println("Type 'done' when you are finished.");
 
@@ -160,7 +184,7 @@ public class Main {
 
         JSONObject recipe = detailsMeals.getJSONObject(0);
 
-        
+
         // Display recipe details
         System.out.println("\n==================================");
         System.out.println(recipe.getString("strMeal"));
@@ -180,6 +204,89 @@ public class Main {
         System.out.println("\nInstructions:");
         System.out.println(recipe.getString("strInstructions"));
 
+// Ask whether the user wants to save the recipe
+        scanner.nextLine();
+
+        System.out.print("\nWould you like to save this recipe to your favorites? (yes/no): ");
+        String saveChoice = scanner.nextLine();
+
+        if (saveChoice.equalsIgnoreCase("yes")) {
+            try {
+                saveFavorite(
+                        recipe.getString("idMeal"),
+                        recipe.getString("strMeal")
+                );
+            } catch (IOException e) {
+                System.out.println("Unable to save this recipe.");
+            }
+        }
+
         scanner.close();
+    }
+
+    // Load saved favorite recipes
+    public static JSONArray loadFavorites() throws IOException {
+        Path file = Path.of("favorites.json");
+
+        if (!Files.exists(file)) {
+            JSONObject data = new JSONObject();
+            data.put("favorites", new JSONArray());
+
+            Files.writeString(file, data.toString(4));
+        }
+
+        JSONObject data = new JSONObject(Files.readString(file));
+
+        return data.optJSONArray("favorites");
+    }
+
+    // Save a recipe to favorites
+    public static void saveFavorite(String recipeId, String recipeName)
+            throws IOException {
+
+        JSONArray favorites = loadFavorites();
+
+        // Check for duplicate recipes
+        for (int i = 0; i < favorites.length(); i++) {
+            JSONObject favorite = favorites.getJSONObject(i);
+
+            if (favorite.getString("id").equals(recipeId)) {
+                System.out.println("This recipe is already in your favorites!");
+                return;
+            }
+        }
+
+        JSONObject newFavorite = new JSONObject();
+        newFavorite.put("id", recipeId);
+        newFavorite.put("name", recipeName);
+
+        favorites.put(newFavorite);
+
+        JSONObject data = new JSONObject();
+        data.put("favorites", favorites);
+
+        Files.writeString(Path.of("favorites.json"), data.toString(4));
+
+        System.out.println("Recipe saved to favorites!");
+    }
+
+    // Display saved favorite recipes
+    public static void displayFavorites() throws IOException {
+        JSONArray favorites = loadFavorites();
+
+        if (favorites.length() == 0) {
+            System.out.println("You haven't saved any favorite recipes yet.");
+            return;
+        }
+
+        System.out.println("\nYour Favorite Recipes:");
+
+        for (int i = 0; i < favorites.length(); i++) {
+            JSONObject favorite = favorites.getJSONObject(i);
+
+            System.out.println(
+                    (i + 1) + ". " + favorite.getString("name")
+            );
+        }
     }
 }
