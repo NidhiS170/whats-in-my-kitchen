@@ -1,9 +1,13 @@
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
         ArrayList<String> ingredients = new ArrayList<>();
@@ -25,15 +29,27 @@ public class Main {
             }
         }
 
-        System.out.println("\nYour ingredients:");
+        System.out.println("\nYour ingredients: " + ingredients);
 
-        for (String ingredient : ingredients) {
-            System.out.println("- " + ingredient);
-        }
+        HttpClient client = HttpClient.newHttpClient();
 
-        System.out.println("\nReady to find some recipes!");
+        String url = "https://www.themealdb.com/api/json/v1/1/filter.php?i=chicken";
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        System.out.println("\nAPI Response:");
+        System.out.println(response.body());
 
         scanner.close();
     }
 }
+
 
