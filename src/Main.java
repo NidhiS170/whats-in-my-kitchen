@@ -1,8 +1,10 @@
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -29,11 +31,25 @@ public class Main {
             }
         }
 
-        System.out.println("\nYour ingredients: " + ingredients);
+        if (ingredients.isEmpty()) {
+            System.out.println("You didn't enter any ingredients.");
+            scanner.close();
+            return;
+        }
+
+        System.out.println("\nSearching for recipes with: " + ingredients);
 
         HttpClient client = HttpClient.newHttpClient();
 
-        String url = "https://www.themealdb.com/api/json/v1/1/filter.php?i=chicken";
+        // Use the first ingredient to search TheMealDB
+        String searchIngredient = ingredients.get(0);
+
+        String encodedIngredient = URLEncoder.encode(
+                searchIngredient, StandardCharsets.UTF_8
+        );
+
+        String url = "https://www.themealdb.com/api/json/v1/1/filter.php?i="
+                + encodedIngredient;
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
@@ -51,5 +67,6 @@ public class Main {
         scanner.close();
     }
 }
+
 
 
